@@ -6,7 +6,7 @@ export async function getTransactions(req, res, next) {
         const demoUser = await User.findOne();
 
         if (!demoUser) {
-            res.status(404).json({
+            return res.status(404).json({
                 success: false,
                 message: "User not found"
             });
@@ -14,7 +14,12 @@ export async function getTransactions(req, res, next) {
 
         const filter = { userId: demoUser._id };
 
-        const { category, sort, search } = req.query;
+        const { category, sort, search, page = 1, limit = 10 } = req.query;
+
+        const pageNum = parseInt(page);
+        const limitNum = parseInt(limit);
+
+        const skip = (pageNum - 1) * limitNum;
 
         if (category && category !== "All Transactions") {
             filter.category = category;
@@ -23,7 +28,7 @@ export async function getTransactions(req, res, next) {
         if (search) {
             filter.name = {
                 $regex: search,
-                $options: i
+                $options: "i"
             };
         }
 
@@ -38,12 +43,16 @@ export async function getTransactions(req, res, next) {
 
         const currentSort = sortOptions[sort] || sortOptions['latest'];
 
-        const transactions = await Transaction.find(filter).sort(currentSort).collation({ locale: 'en', strength: 2 });
+        const [transactions, totalTransactions] = await Promise.all([
+            Transaction.find(filter).sort(currentSort).skip(skip).limit(limitNum).collation({ locale: 'en', strength: 2 }),
+            Transaction.countDocuments(filter)
+        ]);
 
         res.status(200).json({
             success: true,
             count: transactions.length,
-            data: transactions
+            data: transactions,
+            totalPages: Math.max(1, Math.ceil(totalTransactions / limitNum))
         });
     } catch (error) {
         next(error);
