@@ -26,7 +26,10 @@ const potSchema = new Schema(
         },
         theme: {
             type: String,
-            required: true
+            required: true,
+            enum: ["#277C78", "#F2CDAC", "#82C9D7", "#626070", "#C94736", "#826CB0", "#AF81BA", "#597C7C", "#93674F", "#934F6F", "#3F82B2", "#97A0AC", "#7F9161", "#CAB361", "#BE6C49"],
+            uppercase: true,
+            trim: true
         }
     },
     { timestamps: true }

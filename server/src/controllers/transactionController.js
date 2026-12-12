@@ -1,18 +1,8 @@
 import Transaction from '../models/Transaction.js';
-import User from '../models/User.js';
 
 export async function getTransactions(req, res, next) {
     try {
-        const demoUser = await User.findOne();
-
-        if (!demoUser) {
-            return res.status(404).json({
-                success: false,
-                message: "User not found"
-            });
-        }
-
-        const filter = { userId: demoUser._id };
+        const filter = { userId: req.user._id };
 
         const { category, sort, search, page = 1, limit = 10 } = req.query;
 
