@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import transactionRoutes from "./routes/transactionRoutes.js";
+import potRoutes from "./routes/potRoutes.js";
 
 const app = express();
 
@@ -8,6 +9,8 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/transactions', transactionRoutes);
+
+app.use('/api/pots', potRoutes);
 
 app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'OK' })
