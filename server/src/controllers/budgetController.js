@@ -1,18 +1,40 @@
 import Budget from "../models/Budget.js";
+import Transaction from "../models/Transaction.js";
 
 const themeOptions = ["#277C78", "#F2CDAC", "#82C9D7", "#626070", "#C94736", "#826CB0", "#AF81BA", "#597C7C", "#93674F", "#934F6F", "#3F82B2", "#97A0AC", "#7F9161", "#CAB361", "#BE6C49"];
 const categoryOptions = ["Entertainment", "Bills", "Groceries", "Dining Out", "Transportation", "Personal Care", "Education", "Lifestyle", "Shopping", "General"];
 
 export async function getBudgets(req, res, next) {
     try {
-        const filter = { userId: req.user._id };
+        const userId = req.user._id;
 
-        const budgets = await Budget.find(filter);
+        const budgets = await Budget.find({ userId });
+
+        const enrichedBudgets = await Promise.all(
+            budgets.map(async (budget) => {
+                const transactions = await Transaction.find({
+                    userId,
+                    category: budget.category
+                }).sort({ date: -1 });
+
+                const spent = transactions.reduce((sum, tx) => {
+                    return tx.amount < 0 ? sum + Math.abs(tx.amount) : sum;
+                }, 0);
+
+                const latestTransactions = transactions.slice(0, 3);
+
+                return {
+                    ...budget.toObject(),
+                    spent: Number(spent.toFixed(2)),
+                    latestTransactions
+                };
+            })
+        );
 
         res.status(200).json({
             success: true,
-            count: budgets.length,
-            data: budgets
+            count: enrichedBudgets.length,
+            data: enrichedBudgets
         });
     } catch (error) {
         next(error);
